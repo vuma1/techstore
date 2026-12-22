@@ -1,0 +1,30 @@
+server:
+  port: ${SERVER_PORT:8085}
+spring:
+  application:
+    name: inventory-service
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/inventory;DB_CLOSE_ON_EXIT=FALSE}
+    driver-class-name: org.h2.Driver
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-this-secret-key-at-least-32-bytes}
+  internal:
+    token: ${INTERNAL_SERVICE_TOKEN:dev-only-change-this-internal-token-32-bytes}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

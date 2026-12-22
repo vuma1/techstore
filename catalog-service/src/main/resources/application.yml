@@ -1,0 +1,33 @@
+server:
+  port: ${SERVER_PORT:8082}
+spring:
+  application:
+    name: catalog-service
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/catalog;DB_CLOSE_ON_EXIT=FALSE}
+    driver-class-name: org.h2.Driver
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-this-secret-key-at-least-32-bytes}
+  internal:
+    token: ${INTERNAL_SERVICE_TOKEN:dev-only-change-this-internal-token-32-bytes}
+services:
+  inventory:
+    url: ${INVENTORY_SERVICE_URL:http://localhost:8085}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

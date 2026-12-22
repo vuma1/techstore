@@ -1,0 +1,36 @@
+server:
+  port: ${SERVER_PORT:8083}
+spring:
+  application:
+    name: order-service
+  datasource:
+    url: ${DB_URL:jdbc:h2:file:./data/orders;DB_CLOSE_ON_EXIT=FALSE}
+    driver-class-name: org.h2.Driver
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  h2:
+    console:
+      enabled: false
+app:
+  jwt:
+    secret: ${JWT_SECRET:dev-only-change-this-secret-key-at-least-32-bytes}
+services:
+  catalog:
+    url: ${CATALOG_SERVICE_URL:http://localhost:8082}
+  inventory:
+    url: ${INVENTORY_SERVICE_URL:http://localhost:8085}
+    token: ${INTERNAL_SERVICE_TOKEN:dev-only-change-this-internal-token-32-bytes}
+  payment:
+    url: ${PAYMENT_SERVICE_URL:http://localhost:8084}
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

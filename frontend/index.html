@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="TechStore — đồ công nghệ chính hãng, giao hàng nhanh, giá tốt.">
+  <title>TechStore — Công nghệ cho ngày mai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="announcement">
+    Miễn phí giao hàng cho đơn từ <strong>2.000.000₫</strong> <span>·</span> Phí tiêu chuẩn 30.000₫ <span>·</span> Đổi trả trong 7 ngày
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="TechStore trang chủ">
+        <span class="brand-wordmark" aria-hidden="true">
+          <span class="brand-top">TECH</span>
+          <span class="brand-bottom">ST<svg class="brand-o" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17.2" fill="currentColor"/><path d="M18 8.8c-5.2 0-9.2 3.7-9.2 8.5 0 2.3 1 4.4 2.6 5.9l-.8 3.9 4.1-1.6c1 .3 2.1.4 3.3.4 5.2 0 9.2-3.7 9.2-8.6 0-4.8-4-8.5-9.2-8.5z" fill="#ffffff"/><circle cx="13.8" cy="17.3" r="1.5" fill="currentColor"/><circle cx="18" cy="17.3" r="1.5" fill="currentColor"/><circle cx="22.2" cy="17.3" r="1.5" fill="currentColor"/></svg>RE</span>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <a href="#products" class="nav-link active">Cửa hàng</a>
+        <button id="orders-open" class="nav-link hidden" type="button">Đơn hàng</button>
+        <button id="admin-nav-open" class="nav-link nav-admin hidden" type="button">Quản trị</button>
+      </nav>
+      <div class="header-actions">
+        <label class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
+          <input id="search-input" type="search" placeholder="Tìm sản phẩm..." aria-label="Tìm sản phẩm">
+        </label>
+        <button id="cart-open" class="icon-button cart-button" type="button" aria-label="Mở giỏ hàng">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
+          <span id="cart-count" class="cart-count">0</span>
+        </button>
+        <button id="account-open" class="icon-button account-button" type="button" aria-label="Đăng nhập">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero page-width">
+      <div class="hero-visual" id="hero-visual">
+        <div class="hero-orbit orbit-one"></div>
+        <div class="hero-orbit orbit-two"></div>
+        <div class="hero-image" id="hero-image"></div>
+
+        <div class="hero-copy">
+          <h1>Công nghệ tốt.<br><span>Ngày mới tốt hơn.</span></h1>
+          <div class="hero-cta-row">
+            <a href="#products" class="button button-lime">Khám phá ngay <span aria-hidden="true">↗</span></a>
+            <button id="hero-featured-btn" class="button button-glass" type="button">Xem sản phẩm nổi bật</button>
+          </div>
+        </div>
+
+        <div class="hero-controls">
+          <button id="hero-prev" class="hero-nav-btn" type="button" aria-label="Ảnh trước">‹</button>
+          <span class="hero-index" id="hero-index">01 <i>/ 04</i></span>
+          <button id="hero-next" class="hero-nav-btn" type="button" aria-label="Ảnh tiếp theo">›</button>
+        </div>
+
+        <div class="hero-badges">
+          <div class="floating-note">
+            <span class="note-icon">✦</span>
+            <span><strong id="hero-note-title">Thiết kế tinh tế</strong><small id="hero-note-sub">Đẹp trong từng chi tiết</small></span>
+          </div>
+          <div class="floating-note">
+            <span class="sparkle">✳</span>
+            <span><strong id="hero-badge-title">Chính hãng 100%</strong><small id="hero-badge-sub">Bảo hành toàn quốc</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="products" class="catalog-section page-width">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">DÀNH RIÊNG CHO BẠN</div>
+          <h2>Sản phẩm nổi bật<span class="heading-period">.</span></h2>
+        </div>
+        <span id="catalog-count" class="catalog-count">Đang tải...</span>
+      </div>
+
+      <div class="catalog-toolbar">
+        <div id="category-list" class="category-list" aria-label="Lọc theo danh mục"></div>
+        <div class="catalog-filters">
+          <label class="stock-toggle">
+            <input id="in-stock-toggle" type="checkbox">
+            <span>Chỉ hiện còn hàng</span>
+          </label>
+          <select id="sort-select" class="sort-select" aria-label="Sắp xếp sản phẩm">
+            <option value="">Sắp xếp: Mặc định</option>
+            <option value="price_asc">Giá: Thấp đến cao</option>
+            <option value="price_desc">Giá: Cao đến thấp</option>
+            <option value="name_asc">Tên: A → Z</option>
+            <option value="newest">Mới nhất</option>
+          </select>
+          <button id="clear-filters" class="clear-filters hidden" type="button">Xóa bộ lọc</button>
+        </div>
+      </div>
+
+      <div id="product-grid" class="product-grid" aria-live="polite">
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+        <div class="skeleton-card"></div>
+      </div>
+      <div id="empty-state" class="empty-state hidden">
+        <p>Chưa tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+        <button id="empty-reset" class="button button-light" type="button">Xem tất cả sản phẩm</button>
+      </div>
+    </section>
+
+    <section id="stats" class="stats-section page-width" aria-label="Con số ấn tượng">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">
+            <div class="avatar-stack"><span>H</span><span>M</span><span>A</span><span>+</span></div>
+          </div>
+          <strong class="stat-value" data-target="12000" data-suffix="+">0</strong>
+          <span class="stat-label">Khách hàng hài lòng</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-stars" aria-label="5 sao">★★★★★</span>
+          </div>
+          <strong class="stat-value" data-target="4.9" data-decimals="1" data-suffix="/5">0</strong>
+          <span class="stat-label">Đánh giá trung bình</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-badge">Chính hãng</span>
+          </div>
+          <strong class="stat-value" data-target="99" data-suffix="%">0</strong>
+          <span class="stat-label">Giao hàng đúng hẹn</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">
+            <span class="stat-badge">An tâm</span>
+          </div>
+          <strong class="stat-value" data-target="7" data-suffix=" ngày">0</strong>
+          <span class="stat-label">Đổi trả dễ dàng</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="why-us" class="newsletter page-width">
+      <div class="newsletter-mark">t.</div>
+      <div>
+        <div class="eyebrow">MUA SẮM THÔNG MINH HƠN</div>
+        <h2>Chọn chất lượng.<br>Chọn điều bạn yêu.</h2>
+        <p>Mỗi sản phẩm đều được tuyển chọn kỹ lưỡng, đồng bộ tồn kho theo thời gian thực và đảm bảo trải nghiệm đặt hàng mượt mà trên kiến trúc SOA.</p>
+      </div>
+      <div class="newsletter-art" aria-hidden="true"><span>tech<br>for your<br><i>everyday.</i></span></div>
+    </section>
+  </main>
+
+  <footer class="site-footer page-width">
+    <a class="brand brand-sm" href="/" aria-label="TechStore trang chủ">
+      <span class="brand-wordmark" aria-hidden="true">
+        <span class="brand-top">TECH</span>
+        <span class="brand-bottom">ST<svg class="brand-o" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17.2" fill="currentColor"/><path d="M18 8.8c-5.2 0-9.2 3.7-9.2 8.5 0 2.3 1 4.4 2.6 5.9l-.8 3.9 4.1-1.6c1 .3 2.1.4 3.3.4 5.2 0 9.2-3.7 9.2-8.6 0-4.8-4-8.5-9.2-8.5z" fill="#ffffff"/><circle cx="13.8" cy="17.3" r="1.5" fill="currentColor"/><circle cx="18" cy="17.3" r="1.5" fill="currentColor"/><circle cx="22.2" cy="17.3" r="1.5" fill="currentColor"/></svg>RE</span>
+      </span>
+    </a>
+    <p>Thiết bị tốt, trải nghiệm tốt, ngày mai tốt hơn.</p>
+    <span>© 2026 TechStore · Kiến trúc hướng dịch vụ (SOA)</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Cart Drawer -->
+  <dialog id="cart-dialog" class="drawer-dialog">
+    <div class="drawer-header">
+      <div><div class="eyebrow">GIỎ HÀNG CỦA BẠN</div><h2>Giỏ hàng</h2></div>
+      <button class="close-button" data-close="cart-dialog" aria-label="Đóng">×</button>
+    </div>
+    <div id="shipping-meter" class="shipping-meter hidden">
+      <div class="shipping-meter-text" id="shipping-meter-text"></div>
+      <div class="shipping-meter-track"><div class="shipping-meter-fill" id="shipping-meter-fill"></div></div>
+    </div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="cart-footer">
+      <div class="cart-summary-rows">
+        <div class="cart-total-sub"><span>Tạm tính</span><strong id="cart-subtotal">0₫</strong></div>
+        <div class="cart-total-sub"><span>Phí giao hàng</span><strong id="cart-shipping">0₫</strong></div>
+        <div class="cart-total"><span>Tổng cộng</span><strong id="cart-total">0₫</strong></div>
+      </div>
+      <button id="checkout-button" class="button button-dark button-wide" type="button">Tiếp tục đặt hàng <span aria-hidden="true">→</span></button>
+    </div>
+  </dialog>
+
+  <!-- Product Detail Modal -->
+  <dialog id="product-detail-dialog" class="modal-dialog wide-dialog product-detail-dialog">
+    <button class="close-button modal-close" data-close="product-detail-dialog" aria-label="Đóng">×</button>
+    <div id="product-detail-body" class="product-detail-body"></div>
+  </dialog>
+
+  <!-- Checkout Modal -->
+  <dialog id="checkout-dialog" class="modal-dialog wide-dialog checkout-dialog">
+    <button class="close-button modal-close" data-close="checkout-dialog" aria-label="Đóng">×</button>
+    <div class="eyebrow">HOÀN TẤT ĐƠN HÀNG</div>
+    <h2>Thông tin giao hàng</h2>
+    <p class="modal-intro">Nhập thông tin nhận hàng và chọn phương thức thanh toán phù hợp.</p>
+    <form id="checkout-form" class="checkout-form">
+      <div class="checkout-grid">
+        <label class="form-field">Người nhận<input id="recipient-name" name="recipientName" autocomplete="name" required maxlength="100"></label>
+        <label class="form-field">Số điện thoại<input name="phone" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9+(). -]{8,20}" title="Nhập số điện thoại hợp lệ, từ 8 đến 20 ký tự." required maxlength="20" placeholder="Ví dụ: 0901234567"></label>
+        <label class="form-field field-wide">Địa chỉ nhận hàng<textarea name="shippingAddress" autocomplete="street-address" rows="2" required maxlength="500" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố"></textarea></label>
+        <label class="form-field field-wide">Ghi chú giao hàng<textarea name="deliveryNote" rows="2" maxlength="500" placeholder="Ví dụ: Gọi trước khi giao, giao giờ hành chính"></textarea></label>
+        <fieldset class="payment-options field-wide">
+          <legend>Phương thức thanh toán</legend>
+          <label class="payment-choice">
+            <input id="payment-cod" type="radio" name="paymentMethod" value="CASH_ON_DELIVERY" checked>
+            <span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Thanh toán trực tiếp cho nhân viên giao hàng khi kiểm tra sản phẩm</small></span>
+          </label>
+          <label class="payment-choice">
+            <input type="radio" name="paymentMethod" value="ONLINE_SIMULATED">
+            <span><strong>Thanh toán trực tuyến (mô phỏng)</strong><small>Xác nhận thanh toán ngay lập tức cho mục đích demo · Không thu thập thông tin thẻ</small></span>
+          </label>
+        </fieldset>
+        <div class="checkout-summary field-wide">
+          <div class="checkout-summary-row"><span>Sản phẩm</span><strong id="checkout-items-count">0 món</strong></div>
+          <div id="checkout-items" class="checkout-items"></div>
+          <div class="checkout-summary-row"><span>Tạm tính</span><strong id="checkout-subtotal">0₫</strong></div>
+          <div class="checkout-summary-row"><span>Phí giao hàng</span><strong id="checkout-shipping">Miễn phí</strong></div>
+          <div class="checkout-summary-row checkout-grand-total"><span>Tổng thanh toán</span><strong id="checkout-total">0₫</strong></div>
+        </div>
+        <div class="checkout-actions field-wide">
+          <button id="checkout-back" class="button button-light" type="button">Quay lại giỏ hàng</button>
+          <button id="checkout-submit" class="button button-dark" type="submit">Xác nhận đặt hàng <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Auth Modal -->
+  <dialog id="auth-dialog" class="modal-dialog">
+    <button class="close-button modal-close" data-close="auth-dialog" aria-label="Đóng">×</button>
+    <div class="auth-mark">t.</div>
+    <div class="eyebrow">CHÀO MỪNG ĐẾN TECHSTORE</div>
+    <h2 id="auth-title">Đăng nhập</h2>
+    <p id="auth-subtitle" class="modal-intro">Đăng nhập để theo dõi đơn hàng và mua sắm dễ dàng hơn.</p>
+    <form id="auth-form">
+      <label id="name-field" class="form-field hidden">Họ và tên<input id="auth-name" name="fullName" autocomplete="name" minlength="2" maxlength="100"></label>
+      <label class="form-field">Email<input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254"></label>
+      <label class="form-field">Mật khẩu<input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></label>
+      <button id="auth-submit" class="button button-dark button-wide" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-switch"><span id="auth-switch-copy">Chưa có tài khoản?</span> <button id="auth-switch" type="button">Đăng ký</button></p>
+  </dialog>
+
+  <!-- Account Profile Modal -->
+  <dialog id="account-dialog" class="modal-dialog account-dialog">
+    <button class="close-button modal-close" data-close="account-dialog" aria-label="Đóng">×</button>
+    <div class="account-profile-head">
+      <div class="account-avatar-lg" id="account-avatar-lg">U</div>
+      <div>
+        <div class="eyebrow">TÀI KHOẢN CỦA BẠN</div>
+        <h2 id="account-display-name">Người dùng</h2>
+        <p id="account-display-email" class="account-email"></p>
+      </div>
+      <span id="account-role-badge" class="role-pill">USER</span>
+    </div>
+    <div class="account-quick-actions">
+      <button id="account-orders-btn" class="button button-light" type="button">Đơn hàng của tôi</button>
+      <button id="account-admin-btn" class="button button-dark hidden" type="button">Bảng điều khiển</button>
+      <button id="account-logout-btn" class="button button-danger-soft" type="button">Đăng xuất</button>
+    </div>
+    <div class="account-forms">
+      <form id="profile-form" class="account-card-form">
+        <h3>Cập nhật họ tên</h3>
+        <label class="form-field">Họ và tên<input id="profile-fullname" required minlength="2" maxlength="100"></label>
+        <button class="button button-dark" type="submit">Lưu thay đổi</button>
+      </form>
+      <form id="password-form" class="account-card-form">
+        <h3>Đổi mật khẩu</h3>
+        <label class="form-field">Mật khẩu hiện tại<input id="current-password" type="password" required maxlength="72" autocomplete="current-password"></label>
+        <label class="form-field">Mật khẩu mới (tối thiểu 8 ký tự)<input id="new-password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+        <button class="button button-light" type="submit">Đổi mật khẩu</button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Customer Orders Modal -->
+  <dialog id="orders-dialog" class="modal-dialog wide-dialog">
+    <button class="close-button modal-close" data-close="orders-dialog" aria-label="Đóng">×</button>
+    <div class="eyebrow">THEO DÕI TRẠNG THÁI</div>
+    <h2>Đơn hàng của tôi</h2>
+    <div id="customer-order-filters" class="order-filter-bar"></div>
+    <div id="orders-list" class="orders-list"></div>
+  </dialog>
+
+  <!-- Admin Dashboard Modal -->
+  <dialog id="admin-dialog" class="modal-dialog wide-dialog admin-dialog">
+    <button class="close-button modal-close" data-close="admin-dialog" aria-label="Đóng">×</button>
+    <div class="eyebrow">QUẢN LÝ CỬA HÀNG</div>
+    <div class="admin-heading">
+      <h2>Bảng điều khiển</h2>
+      <div class="admin-heading-actions">
+        <button id="admin-profile-btn" class="logout-button" type="button">Tài khoản</button>
+        <button id="logout-button" class="logout-button" type="button">Đăng xuất</button>
+      </div>
+    </div>
+    <div id="admin-kpi-grid" class="admin-kpi-grid"></div>
+    <div class="admin-tabs">
+      <button id="admin-products-tab" class="active" type="button">Sản phẩm</button>
+      <button id="admin-orders-tab" type="button">Đơn hàng</button>
+      <button id="admin-users-tab" type="button">Người dùng</button>
+    </div>
+    <section id="admin-products">
+      <form id="category-form" class="category-admin-form">
+        <label class="form-field">Danh mục mới<input id="category-name" required maxlength="60" placeholder="Ví dụ: Màn hình"></label>
+        <button class="button button-dark" type="submit">Thêm danh mục</button>
+      </form>
+      <div id="admin-category-list" class="category-admin-list"></div>
+      <form id="product-form" class="admin-form">
+        <input id="product-id" type="hidden">
+        <label class="form-field">Tên sản phẩm<input id="product-name" required maxlength="160"></label>
+        <label class="form-field">Danh mục<select id="product-category" required></select></label>
+        <label class="form-field">Giá (₫)<input id="product-price" type="number" min="1" step="1000" required></label>
+        <label class="form-field">Tồn kho<input id="product-stock" type="number" min="0" step="1" required></label>
+        <label class="form-field field-wide">Mô tả<input id="product-description" required maxlength="2000"></label>
+        <label class="form-field field-wide">Ảnh HTTPS (tùy chọn)<input id="product-image" type="url" placeholder="https://..."></label>
+        <div class="admin-form-actions field-wide">
+          <button id="product-cancel" class="button button-light hidden" type="button">Hủy sửa</button>
+          <button class="button button-dark" type="submit">Lưu sản phẩm</button>
+        </div>
+      </form>
+      <div id="admin-product-list" class="admin-list"></div>
+    </section>
+    <section id="admin-orders" class="hidden">
+      <div id="admin-order-filters" class="order-filter-bar"></div>
+      <div id="admin-order-list" class="orders-list"></div>
+    </section>
+    <section id="admin-users" class="hidden">
+      <div id="admin-user-list" class="admin-list"></div>
+    </section>
+  </dialog>
+</body>
+</html>
