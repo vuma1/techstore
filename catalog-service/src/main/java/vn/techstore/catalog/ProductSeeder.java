@@ -60,7 +60,31 @@ public class ProductSeeder {
                             "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=900&q=85"),
                     new Product("ergo-mouse-wireless", "Chuột không dây Ergo Pro", "Phụ kiện",
                             "Thiết kế công thái học giảm mỏi cổ tay, cảm biến 8000 DPI chính xác.", new BigDecimal("1690000"), 35,
-                            "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=900&q=85")
+                            "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=900&q=85"),
+                    new Product("aero-phone-16", "Aero Phone 16", "Điện thoại",
+                            "Thiết kế siêu mỏng 6.1 inch, chip xử lý AI thế hệ mới và sạc nhanh 65W.", new BigDecimal("21990000"), 19,
+                            "https://images.unsplash.com/photo-1598327105666-5b89351aff97?auto=format&fit=crop&w=900&q=85"),
+                    new Product("titan-gaming-15", "Titan Gaming 15", "Laptop",
+                            "Màn hình 240Hz, tản nhiệt buồng hơi và card đồ họa rời mạnh mẽ.", new BigDecimal("36990000"), 6,
+                            "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=900&q=85"),
+                    new Product("note-pad-mini", "NotePad Mini 8.3", "Máy tính bảng",
+                            "Nhỏ gọn trong lòng bàn tay, hoàn hảo để đọc sách và ghi chú di động.", new BigDecimal("11490000"), 21,
+                            "https://images.unsplash.com/photo-1585790050230-5dd28404ccb9?auto=format&fit=crop&w=900&q=85"),
+                    new Product("canvas-tab-pro-13", "Canvas Tab Pro 13", "Máy tính bảng",
+                            "Màn hình lớn 13 inch cho nhà thiết kế, hỗ trợ bàn phím nam châm.", new BigDecimal("24490000"), 10,
+                            "https://images.unsplash.com/photo-1542751110-97427bbecf20?auto=format&fit=crop&w=900&q=85"),
+                    new Product("studio-display-24", "Studio Display 24\"", "Màn hình",
+                            "Màn hình FHD viền siêu mỏng, công nghệ chống chói bảo vệ mắt.", new BigDecimal("8990000"), 17,
+                            "https://images.unsplash.com/photo-1547119957-637f8679db1e?auto=format&fit=crop&w=900&q=85"),
+                    new Product("pro-art-32-oled", "ProArt OLED 32\"", "Màn hình",
+                            "Độ phân giải 4K HDR1000, cân chỉnh màu Delta E < 1 tại nhà máy.", new BigDecimal("29990000"), 5,
+                            "https://images.unsplash.com/photo-1527443154391-507e9dc6c5cc?auto=format&fit=crop&w=900&q=85"),
+                    new Product("soundbar-cine-pro", "Soundbar Cine Pro", "Âm thanh",
+                            "Hệ thống loa thanh vòm 3D Dolby Atmos, kết nối HDMI eARC và quang.", new BigDecimal("6490000"), 13,
+                            "https://images.unsplash.com/photo-1545454675-3531b543be5d?auto=format&fit=crop&w=900&q=85"),
+                    new Product("webcam-4k-stream", "Webcam 4K StreamCam", "Phụ kiện",
+                            "Cảm biến 4K 60fps, tự động lấy nét khuôn mặt và micro lọc ồn kép.", new BigDecimal("3190000"), 25,
+                            "https://images.unsplash.com/photo-1587826080692-f439cd0b70da?auto=format&fit=crop&w=900&q=85")
             );
             for (Product product : defaults) {
                 if (products.findBySlug(product.getSlug()).isEmpty()) {

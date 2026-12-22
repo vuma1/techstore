@@ -25,16 +25,12 @@
           <span class="brand-bottom">ST<svg class="brand-o" viewBox="0 0 36 36"><circle cx="18" cy="18" r="17.2" fill="currentColor"/><path d="M18 8.8c-5.2 0-9.2 3.7-9.2 8.5 0 2.3 1 4.4 2.6 5.9l-.8 3.9 4.1-1.6c1 .3 2.1.4 3.3.4 5.2 0 9.2-3.7 9.2-8.6 0-4.8-4-8.5-9.2-8.5z" fill="#ffffff"/><circle cx="13.8" cy="17.3" r="1.5" fill="currentColor"/><circle cx="18" cy="17.3" r="1.5" fill="currentColor"/><circle cx="22.2" cy="17.3" r="1.5" fill="currentColor"/></svg>RE</span>
         </span>
       </a>
-      <nav class="main-nav" aria-label="Điều hướng chính">
-        <a href="#products" class="nav-link active">Cửa hàng</a>
-        <button id="orders-open" class="nav-link hidden" type="button">Đơn hàng</button>
-        <button id="admin-nav-open" class="nav-link nav-admin hidden" type="button">Quản trị</button>
-      </nav>
+      <label class="search-box header-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
+        <input id="search-input" type="search" placeholder="Tìm điện thoại, laptop, tai nghe, phụ kiện..." aria-label="Tìm sản phẩm">
+      </label>
       <div class="header-actions">
-        <label class="search-box">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 4 4"></path></svg>
-          <input id="search-input" type="search" placeholder="Tìm sản phẩm..." aria-label="Tìm sản phẩm">
-        </label>
+        <button id="admin-nav-open" class="nav-link nav-admin hidden" type="button">Quản trị</button>
         <button id="cart-open" class="icon-button cart-button" type="button" aria-label="Mở giỏ hàng">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
           <span id="cart-count" class="cart-count">0</span>

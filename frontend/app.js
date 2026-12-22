@@ -153,7 +153,6 @@ function renderAccount() {
   button.innerHTML = state.user
     ? `<span class="account-initial">${escapeHtml(state.user.fullName.slice(0, 1).toUpperCase())}</span>`
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path></svg>';
-  byId("orders-open").classList.toggle("hidden", !state.user);
   byId("admin-nav-open").classList.toggle("hidden", state.user?.role !== "ADMIN");
 }
 
@@ -941,7 +940,6 @@ byId("checkout-back").addEventListener("click", () => {
   byId("checkout-dialog").close();
   byId("cart-dialog").showModal();
 });
-byId("orders-open").addEventListener("click", () => openOrders(false));
 byId("account-orders-btn").addEventListener("click", () => {
   byId("account-dialog").close();
   openOrders(false);
