@@ -2,13 +2,12 @@ package vn.techstore.order;
 
 import vn.techstore.order.OrderDtos.OrderResponse;
 import vn.techstore.order.OrderDtos.PlaceOrderRequest;
-import vn.techstore.order.OrderDtos.UpdateOrderStatusRequest;
+import vn.techstore.order.OrderDtos.VietQrInfo;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,28 +40,21 @@ public class OrderController {
 
     @GetMapping("/{id}")
     public OrderResponse get(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
-        boolean isAdmin = isAdmin(jwt);
-        return orders.get(id, jwt.getSubject(), isAdmin);
+        return orders.get(id, jwt.getSubject());
+    }
+
+    @GetMapping("/{id}/qr")
+    public VietQrInfo qr(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        return orders.getPaymentQr(id, jwt.getSubject(), jwt.getTokenValue());
+    }
+
+    @PostMapping("/{id}/confirm-payment")
+    public OrderResponse confirmPayment(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        return orders.confirmPayment(id, jwt.getSubject(), jwt.getTokenValue());
     }
 
     @PostMapping("/{id}/cancel")
     public OrderResponse cancel(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
-        return orders.cancel(id, jwt.getSubject(), isAdmin(jwt));
-    }
-
-    @PatchMapping("/{id}/status")
-    public OrderResponse updateStatus(@PathVariable long id,
-                                      @Valid @RequestBody UpdateOrderStatusRequest request) {
-        return orders.updateStatus(id, request.status());
-    }
-
-    @GetMapping
-    public List<OrderResponse> all() {
-        return orders.all();
-    }
-
-    private static boolean isAdmin(Jwt jwt) {
-        List<String> roles = jwt.getClaimAsStringList("roles");
-        return roles != null && roles.contains("ADMIN");
+        return orders.cancel(id, jwt.getSubject(), jwt.getTokenValue());
     }
 }

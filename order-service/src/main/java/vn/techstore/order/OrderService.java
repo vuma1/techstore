@@ -6,6 +6,9 @@ import vn.techstore.order.OrderDtos.PaymentInfo;
 import vn.techstore.order.OrderDtos.PaymentRequest;
 import vn.techstore.order.OrderDtos.PlaceOrderRequest;
 import vn.techstore.order.OrderDtos.ProductInfo;
+import vn.techstore.order.OrderDtos.VietQrInfo;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
@@ -21,14 +24,15 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 @Service
 public class OrderService {
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+
     public static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("2000000");
     public static final BigDecimal STANDARD_SHIPPING_FEE = new BigDecimal("30000");
-    private static final Set<String> CANCELLABLE_STATUSES = Set.of("CONFIRMED", "PAID");
+    private static final Set<String> CANCELLABLE_STATUSES = Set.of("CONFIRMED", "AWAITING_PAYMENT", "PAID");
 
     private final OrderRepository orders;
     private final RestClient restClient;
@@ -102,8 +106,7 @@ public class OrderService {
                     .body(new PaymentRequest(order.getId(), total, request.paymentMethod()))
                     .retrieve()
                     .body(PaymentInfo.class);
-            boolean cashOnDelivery = "CASH_ON_DELIVERY".equals(request.paymentMethod());
-            String expectedPaymentStatus = cashOnDelivery ? "PENDING" : "SIMULATED";
+            String expectedPaymentStatus = expectedInitialPaymentStatus(request.paymentMethod());
             if (payment == null || !request.paymentMethod().equals(payment.paymentMethod())
                     || !expectedPaymentStatus.equals(payment.status())) {
                 order.markFailed();
@@ -112,12 +115,16 @@ public class OrderService {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                         "The payment service did not confirm the selected payment method.");
             }
-            if (cashOnDelivery) {
+            if ("CASH_ON_DELIVERY".equals(request.paymentMethod())) {
                 order.markConfirmed(payment.id());
-                return OrderDtos.OrderResponse.from(orders.save(order));
+                return OrderResponse.from(orders.save(order));
+            }
+            if ("VIETQR_TRANSFER".equals(request.paymentMethod())) {
+                order.markAwaitingPayment(payment.id());
+                return OrderResponse.from(orders.save(order), payment.vietQr());
             }
             order.markPaid(payment.id());
-            return OrderDtos.OrderResponse.from(orders.save(order));
+            return OrderResponse.from(orders.save(order));
         } catch (RestClientResponseException exception) {
             order.markFailed();
             orders.save(order);
@@ -133,85 +140,116 @@ public class OrderService {
         }
     }
 
-    public OrderResponse cancel(long id, String customerEmail, boolean isAdmin) {
-        CustomerOrder order = orders.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found."));
-        if (!isAdmin && !order.getCustomerEmail().equalsIgnoreCase(customerEmail)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot cancel another customer's order.");
+    private static String expectedInitialPaymentStatus(String method) {
+        if ("CASH_ON_DELIVERY".equals(method)) {
+            return "PENDING";
         }
+        if ("VIETQR_TRANSFER".equals(method)) {
+            return "AWAITING_TRANSFER";
+        }
+        return "SIMULATED";
+    }
+
+    public VietQrInfo getPaymentQr(long id, String customerEmail, String accessToken) {
+        CustomerOrder order = findOwnedOrder(id, customerEmail);
+        if (!"VIETQR_TRANSFER".equals(order.getPaymentMethod())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "This order does not use VietQR bank transfer.");
+        }
+        try {
+            PaymentInfo payment = restClient.get()
+                    .uri(paymentUrl + "/payments/order/{orderId}", order.getId())
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .retrieve()
+                    .body(PaymentInfo.class);
+            if (payment == null || payment.vietQr() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "The payment service did not return VietQR details.");
+            }
+            return payment.vietQr();
+        } catch (RestClientException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Unable to load VietQR details from the payment service.", exception);
+        }
+    }
+
+    public OrderResponse confirmPayment(long id, String customerEmail, String accessToken) {
+        CustomerOrder order = findOwnedOrder(id, customerEmail);
+        if ("PAID".equals(order.getStatus())) {
+            return OrderResponse.from(order);
+        }
+        if (!"AWAITING_PAYMENT".equals(order.getStatus())
+                || !"VIETQR_TRANSFER".equals(order.getPaymentMethod())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only orders awaiting VietQR transfer can be confirmed.");
+        }
+        try {
+            PaymentInfo payment = restClient.post()
+                    .uri(paymentUrl + "/payments/order/{orderId}/confirm", order.getId())
+                    .headers(headers -> headers.setBearerAuth(accessToken))
+                    .retrieve()
+                    .body(PaymentInfo.class);
+            if (payment == null || !"PAID".equals(payment.status())) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "The payment service did not confirm transfer completion.");
+            }
+            order.markPaid(payment.id());
+            return OrderResponse.from(orders.save(order), payment.vietQr());
+        } catch (RestClientResponseException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "The payment service could not confirm transfer completion.", exception);
+        } catch (RestClientException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "The payment service is unavailable.", exception);
+        }
+    }
+
+    public OrderResponse cancel(long id, String customerEmail) {
+        return cancel(id, customerEmail, null);
+    }
+
+    public OrderResponse cancel(long id, String customerEmail, String accessToken) {
+        CustomerOrder order = findOwnedOrder(id, customerEmail);
         if (!CANCELLABLE_STATUSES.contains(order.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Only confirmed or paid orders before shipping can be cancelled.");
+                    "Only confirmed, awaiting-payment, or paid orders before shipping can be cancelled.");
         }
         List<InventoryReservation> toRelease = order.getItems().stream()
                 .map(line -> new InventoryReservation(line.getProductId(), line.getQuantity()))
                 .toList();
         releaseReservations(toRelease);
+        if (order.getPaymentId() != null && accessToken != null && !accessToken.isBlank()) {
+            try {
+                restClient.post()
+                        .uri(paymentUrl + "/payments/order/{orderId}/cancel", order.getId())
+                        .headers(headers -> headers.setBearerAuth(accessToken))
+                        .retrieve()
+                        .toBodilessEntity();
+            } catch (RestClientException exception) {
+                log.warn("Could not update cancelled payment status for order {}: {}",
+                        order.getId(), exception.getMessage());
+            }
+        }
         order.markCancelled();
-        return OrderDtos.OrderResponse.from(orders.save(order));
-    }
-
-    public OrderResponse updateStatus(long id, String rawStatus) {
-        CustomerOrder order = orders.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found."));
-        String targetStatus = rawStatus.trim().toUpperCase(Locale.ROOT);
-        String current = order.getStatus();
-        if (current.equals(targetStatus)) {
-            return OrderDtos.OrderResponse.from(order);
-        }
-        if (Set.of("CANCELLED", "DELIVERED", "PAYMENT_FAILED").contains(current)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Cannot change status of an order that is already " + current + ".");
-        }
-        switch (targetStatus) {
-            case "SHIPPING" -> {
-                if (!CANCELLABLE_STATUSES.contains(current)) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Order must be CONFIRMED or PAID before shipping.");
-                }
-                order.markShipping();
-            }
-            case "DELIVERED" -> {
-                if (!Set.of("CONFIRMED", "PAID", "SHIPPING").contains(current)) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Order cannot be marked delivered from status " + current + ".");
-                }
-                order.markDelivered();
-            }
-            case "CANCELLED" -> {
-                if (!CANCELLABLE_STATUSES.contains(current)) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,
-                            "Only confirmed or paid orders before shipping can be cancelled.");
-                }
-                List<InventoryReservation> toRelease = order.getItems().stream()
-                        .map(line -> new InventoryReservation(line.getProductId(), line.getQuantity()))
-                        .toList();
-                releaseReservations(toRelease);
-                order.markCancelled();
-            }
-            default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Unsupported target status: " + targetStatus);
-        }
-        return OrderDtos.OrderResponse.from(orders.save(order));
+        return OrderResponse.from(orders.save(order));
     }
 
     public List<OrderResponse> mine(String customerEmail) {
         return orders.findByCustomerEmailOrderByCreatedAtDesc(customerEmail)
-                .stream().map(OrderDtos.OrderResponse::from).toList();
+                .stream().map(OrderResponse::from).toList();
     }
 
-    public List<OrderResponse> all() {
-        return orders.findAllByOrderByCreatedAtDesc()
-                .stream().map(OrderDtos.OrderResponse::from).toList();
+    public OrderResponse get(long id, String customerEmail) {
+        return OrderResponse.from(findOwnedOrder(id, customerEmail));
     }
 
-    public OrderResponse get(long id, String customerEmail, boolean isAdmin) {
+    private CustomerOrder findOwnedOrder(long id, String customerEmail) {
         CustomerOrder order = orders.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found."));
-        if (!isAdmin && !order.getCustomerEmail().equalsIgnoreCase(customerEmail)) {
+        if (!order.getCustomerEmail().equalsIgnoreCase(customerEmail)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot access another customer's order.");
         }
-        return OrderDtos.OrderResponse.from(order);
+        return order;
     }
 
     private OrderLine reserveInventory(OrderItemRequest item, List<InventoryReservation> reservations,

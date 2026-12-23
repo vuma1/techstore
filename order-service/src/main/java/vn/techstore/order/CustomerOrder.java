@@ -90,6 +90,11 @@ public class CustomerOrder {
         this.status = "CONFIRMED";
     }
 
+    public void markAwaitingPayment(Long paymentId) {
+        this.paymentId = paymentId;
+        this.status = "AWAITING_PAYMENT";
+    }
+
     public void markPaid(Long paymentId) {
         this.paymentId = paymentId;
         this.status = "PAID";

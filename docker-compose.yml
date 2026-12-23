@@ -7,11 +7,7 @@ services:
     environment:
       SERVER_PORT: "8080"
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-this-secret-key-at-least-32-bytes}
-      APP_ADMIN_EMAIL: ${APP_ADMIN_EMAIL:-admin@techstore.vn}
-      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:-Admin@TechStore123}
-      DB_URL: jdbc:h2:file:/data/identity;DB_CLOSE_ON_EXIT=FALSE
-    volumes:
-      - identity-data:/data
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - "8081:8080"
     healthcheck:
@@ -79,6 +75,11 @@ services:
       SERVER_PORT: "8080"
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-this-secret-key-at-least-32-bytes}
       DB_URL: jdbc:h2:file:/data/payment;DB_CLOSE_ON_EXIT=FALSE
+      VIETQR_BANK_ID: ${VIETQR_BANK_ID:-ICB}
+      VIETQR_BANK_NAME: ${VIETQR_BANK_NAME:-VietinBank}
+      VIETQR_ACCOUNT_NO: ${VIETQR_ACCOUNT_NO:-108876543210}
+      VIETQR_ACCOUNT_NAME: ${VIETQR_ACCOUNT_NAME:-TECHSTORE DEMO}
+      VIETQR_TEMPLATE: ${VIETQR_TEMPLATE:-compact2}
     volumes:
       - payment-data:/data
     ports:
@@ -149,7 +150,6 @@ services:
     restart: unless-stopped
 
 volumes:
-  identity-data:
   catalog-data:
   inventory-data:
   order-data:

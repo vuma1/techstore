@@ -18,6 +18,12 @@ spring:
 app:
   jwt:
     secret: ${JWT_SECRET:dev-only-change-this-secret-key-at-least-32-bytes}
+  vietqr:
+    bank-id: ${VIETQR_BANK_ID:ICB}
+    bank-name: ${VIETQR_BANK_NAME:VietinBank}
+    account-no: ${VIETQR_ACCOUNT_NO:108876543210}
+    account-name: ${VIETQR_ACCOUNT_NAME:TECHSTORE DEMO}
+    template: ${VIETQR_TEMPLATE:compact2}
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

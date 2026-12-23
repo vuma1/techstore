@@ -35,6 +35,9 @@ public class Payment {
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column
+    private Instant updatedAt;
+
     protected Payment() {
     }
 
@@ -43,8 +46,33 @@ public class Payment {
         this.customerEmail = customerEmail;
         this.amount = amount;
         this.paymentMethod = paymentMethod;
-        this.status = "CASH_ON_DELIVERY".equals(paymentMethod) ? "PENDING" : "SIMULATED";
+        this.status = initialStatusFor(paymentMethod);
         this.createdAt = Instant.now();
+        this.updatedAt = this.createdAt;
+    }
+
+    private static String initialStatusFor(String method) {
+        if ("CASH_ON_DELIVERY".equals(method)) {
+            return "PENDING";
+        }
+        if ("VIETQR_TRANSFER".equals(method)) {
+            return "AWAITING_TRANSFER";
+        }
+        return "SIMULATED";
+    }
+
+    public void markPaid() {
+        this.status = "PAID";
+        this.updatedAt = Instant.now();
+    }
+
+    public void markCancelledOrRefunded() {
+        if ("PAID".equals(this.status) || "SIMULATED".equals(this.status)) {
+            this.status = "REFUNDED";
+        } else {
+            this.status = "CANCELLED";
+        }
+        this.updatedAt = Instant.now();
     }
 
     public Long getId() { return id; }
@@ -54,4 +82,5 @@ public class Payment {
     public String getPaymentMethod() { return paymentMethod; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt != null ? updatedAt : createdAt; }
 }

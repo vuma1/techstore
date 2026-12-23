@@ -13,17 +13,34 @@ public final class PaymentDtos {
     private PaymentDtos() {
     }
 
-    public record ChargeRequest(@NotNull @Positive Long orderId,
-                                @NotNull @DecimalMin("0.01") BigDecimal amount,
-                                @NotBlank @Pattern(regexp = "CASH_ON_DELIVERY|ONLINE_SIMULATED")
-                                String paymentMethod) {
+    public record ChargeRequest(
+            @NotNull @Positive Long orderId,
+            @NotNull @DecimalMin("0.01") BigDecimal amount,
+            @NotBlank @Pattern(regexp = "CASH_ON_DELIVERY|VIETQR_TRANSFER|ONLINE_SIMULATED")
+            String paymentMethod) {
     }
 
-    public record PaymentResponse(Long id, Long orderId, BigDecimal amount, String paymentMethod,
-                                  String status, Instant createdAt) {
-        static PaymentResponse from(Payment payment) {
+    public record VietQrInfo(
+            String bankId,
+            String bankName,
+            String accountNo,
+            String accountName,
+            long amount,
+            String transferContent,
+            String qrImageUrl) {
+    }
+
+    public record PaymentResponse(
+            Long id,
+            Long orderId,
+            BigDecimal amount,
+            String paymentMethod,
+            String status,
+            Instant createdAt,
+            VietQrInfo vietQr) {
+        static PaymentResponse from(Payment payment, VietQrInfo vietQr) {
             return new PaymentResponse(payment.getId(), payment.getOrderId(), payment.getAmount(),
-                    payment.getPaymentMethod(), payment.getStatus(), payment.getCreatedAt());
+                    payment.getPaymentMethod(), payment.getStatus(), payment.getCreatedAt(), vietQr);
         }
     }
 }

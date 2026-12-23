@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
+  <script src="https://accounts.google.com/gsi/client?hl=vi" async defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -30,7 +31,6 @@
         <input id="search-input" type="search" placeholder="Tìm điện thoại, laptop, tai nghe, phụ kiện..." aria-label="Tìm sản phẩm">
       </label>
       <div class="header-actions">
-        <button id="admin-nav-open" class="nav-link nav-admin hidden" type="button">Quản trị</button>
         <button id="cart-open" class="icon-button cart-button" type="button" aria-label="Mở giỏ hàng">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 11.1a2 2 0 0 0 2 1.6h8.9a2 2 0 0 0 1.9-1.4L22 8H6"></path><circle cx="10" cy="20" r="1"></circle><circle cx="18" cy="20" r="1"></circle></svg>
           <span id="cart-count" class="cart-count">0</span>
@@ -218,8 +218,8 @@
             <span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Thanh toán trực tiếp cho nhân viên giao hàng khi kiểm tra sản phẩm</small></span>
           </label>
           <label class="payment-choice">
-            <input type="radio" name="paymentMethod" value="ONLINE_SIMULATED">
-            <span><strong>Thanh toán trực tuyến (mô phỏng)</strong><small>Xác nhận thanh toán ngay lập tức cho mục đích demo · Không thu thập thông tin thẻ</small></span>
+            <input type="radio" name="paymentMethod" value="VIETQR_TRANSFER">
+            <span><strong>Chuyển khoản nhanh qua mã QR (VietQR 24/7)</strong><small>Quét mã QR bằng mọi ứng dụng Ngân hàng hoặc MoMo · Tự động điền đúng số tiền & nội dung</small></span>
           </label>
         </fieldset>
         <div class="checkout-summary field-wide">
@@ -237,20 +237,16 @@
     </form>
   </dialog>
 
-  <!-- Auth Modal -->
-  <dialog id="auth-dialog" class="modal-dialog">
+  <!-- Auth Modal (Google OAuth) -->
+  <dialog id="auth-dialog" class="modal-dialog auth-dialog-compact">
     <button class="close-button modal-close" data-close="auth-dialog" aria-label="Đóng">×</button>
-    <div class="auth-mark">t.</div>
-    <div class="eyebrow">CHÀO MỪNG ĐẾN TECHSTORE</div>
-    <h2 id="auth-title">Đăng nhập</h2>
-    <p id="auth-subtitle" class="modal-intro">Đăng nhập để theo dõi đơn hàng và mua sắm dễ dàng hơn.</p>
-    <form id="auth-form">
-      <label id="name-field" class="form-field hidden">Họ và tên<input id="auth-name" name="fullName" autocomplete="name" minlength="2" maxlength="100"></label>
-      <label class="form-field">Email<input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254"></label>
-      <label class="form-field">Mật khẩu<input id="auth-password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="72"></label>
-      <button id="auth-submit" class="button button-dark button-wide" type="submit">Đăng nhập <span aria-hidden="true">→</span></button>
-    </form>
-    <p class="auth-switch"><span id="auth-switch-copy">Chưa có tài khoản?</span> <button id="auth-switch" type="button">Đăng ký</button></p>
+    <div id="google-signin-wrap" class="google-signin-wrap">
+      <div id="google-signin-button"></div>
+    </div>
+    <div id="google-config-notice" class="google-config-notice hidden">
+      <strong>Chưa cấu hình Google OAuth Client ID</strong>
+      <p>Hãy điền mã <code>GOOGLE_CLIENT_ID</code> vào file <code>.env</code> tại thư mục gốc dự án rồi khởi động lại <code>identity-service</code>.</p>
+    </div>
   </dialog>
 
   <!-- Account Profile Modal -->
@@ -259,29 +255,46 @@
     <div class="account-profile-head">
       <div class="account-avatar-lg" id="account-avatar-lg">U</div>
       <div>
-        <div class="eyebrow">TÀI KHOẢN CỦA BẠN</div>
+        <div class="eyebrow">TÀI KHOẢN GOOGLE</div>
         <h2 id="account-display-name">Người dùng</h2>
         <p id="account-display-email" class="account-email"></p>
       </div>
-      <span id="account-role-badge" class="role-pill">USER</span>
+      <span class="role-pill">Google</span>
     </div>
     <div class="account-quick-actions">
-      <button id="account-orders-btn" class="button button-light" type="button">Đơn hàng của tôi</button>
-      <button id="account-admin-btn" class="button button-dark hidden" type="button">Bảng điều khiển</button>
+      <button id="account-orders-btn" class="button button-dark" type="button">Đơn hàng của tôi</button>
       <button id="account-logout-btn" class="button button-danger-soft" type="button">Đăng xuất</button>
     </div>
-    <div class="account-forms">
-      <form id="profile-form" class="account-card-form">
-        <h3>Cập nhật họ tên</h3>
-        <label class="form-field">Họ và tên<input id="profile-fullname" required minlength="2" maxlength="100"></label>
-        <button class="button button-dark" type="submit">Lưu thay đổi</button>
-      </form>
-      <form id="password-form" class="account-card-form">
-        <h3>Đổi mật khẩu</h3>
-        <label class="form-field">Mật khẩu hiện tại<input id="current-password" type="password" required maxlength="72" autocomplete="current-password"></label>
-        <label class="form-field">Mật khẩu mới (tối thiểu 8 ký tự)<input id="new-password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
-        <button class="button button-light" type="submit">Đổi mật khẩu</button>
-      </form>
+  </dialog>
+
+  <!-- VietQR Transfer Modal -->
+  <dialog id="qr-dialog" class="modal-dialog qr-dialog">
+    <button class="close-button modal-close" data-close="qr-dialog" aria-label="Đóng">×</button>
+    <div class="eyebrow">CHUYỂN KHOẢN VIETQR 24/7</div>
+    <h2 id="qr-order-title">Thanh toán đơn hàng</h2>
+    <p class="modal-intro">Mở ứng dụng Ngân hàng hoặc MoMo để quét mã QR bên dưới. Hệ thống đã điền sẵn số tiền và nội dung chuyển khoản.</p>
+    <div class="qr-box">
+      <img id="qr-image" src="" alt="Mã VietQR chuyển khoản">
+    </div>
+    <div class="qr-details">
+      <div class="qr-row"><span>Ngân hàng</span><strong id="qr-bank">VietinBank</strong></div>
+      <div class="qr-row"><span>Chủ tài khoản</span><strong id="qr-account-name"></strong></div>
+      <div class="qr-row">
+        <span>Số tài khoản</span>
+        <div class="qr-copy-group"><strong id="qr-account-no"></strong><button type="button" class="copy-mini-btn" data-copy-target="qr-account-no">Sao chép</button></div>
+      </div>
+      <div class="qr-row">
+        <span>Số tiền</span>
+        <div class="qr-copy-group"><strong id="qr-amount" class="qr-highlight"></strong><button type="button" class="copy-mini-btn" id="qr-copy-amount">Sao chép</button></div>
+      </div>
+      <div class="qr-row">
+        <span>Nội dung CK</span>
+        <div class="qr-copy-group"><strong id="qr-content" class="qr-code-tag"></strong><button type="button" class="copy-mini-btn" data-copy-target="qr-content">Sao chép</button></div>
+      </div>
+    </div>
+    <div class="qr-actions">
+      <button type="button" class="button button-light" data-close="qr-dialog">Thanh toán sau</button>
+      <button type="button" id="qr-confirm-btn" class="button button-dark">Tôi đã chuyển khoản ✓</button>
     </div>
   </dialog>
 
@@ -292,53 +305,6 @@
     <h2>Đơn hàng của tôi</h2>
     <div id="customer-order-filters" class="order-filter-bar"></div>
     <div id="orders-list" class="orders-list"></div>
-  </dialog>
-
-  <!-- Admin Dashboard Modal -->
-  <dialog id="admin-dialog" class="modal-dialog wide-dialog admin-dialog">
-    <button class="close-button modal-close" data-close="admin-dialog" aria-label="Đóng">×</button>
-    <div class="eyebrow">QUẢN LÝ CỬA HÀNG</div>
-    <div class="admin-heading">
-      <h2>Bảng điều khiển</h2>
-      <div class="admin-heading-actions">
-        <button id="admin-profile-btn" class="logout-button" type="button">Tài khoản</button>
-        <button id="logout-button" class="logout-button" type="button">Đăng xuất</button>
-      </div>
-    </div>
-    <div id="admin-kpi-grid" class="admin-kpi-grid"></div>
-    <div class="admin-tabs">
-      <button id="admin-products-tab" class="active" type="button">Sản phẩm</button>
-      <button id="admin-orders-tab" type="button">Đơn hàng</button>
-      <button id="admin-users-tab" type="button">Người dùng</button>
-    </div>
-    <section id="admin-products">
-      <form id="category-form" class="category-admin-form">
-        <label class="form-field">Danh mục mới<input id="category-name" required maxlength="60" placeholder="Ví dụ: Màn hình"></label>
-        <button class="button button-dark" type="submit">Thêm danh mục</button>
-      </form>
-      <div id="admin-category-list" class="category-admin-list"></div>
-      <form id="product-form" class="admin-form">
-        <input id="product-id" type="hidden">
-        <label class="form-field">Tên sản phẩm<input id="product-name" required maxlength="160"></label>
-        <label class="form-field">Danh mục<select id="product-category" required></select></label>
-        <label class="form-field">Giá (₫)<input id="product-price" type="number" min="1" step="1000" required></label>
-        <label class="form-field">Tồn kho<input id="product-stock" type="number" min="0" step="1" required></label>
-        <label class="form-field field-wide">Mô tả<input id="product-description" required maxlength="2000"></label>
-        <label class="form-field field-wide">Ảnh HTTPS (tùy chọn)<input id="product-image" type="url" placeholder="https://..."></label>
-        <div class="admin-form-actions field-wide">
-          <button id="product-cancel" class="button button-light hidden" type="button">Hủy sửa</button>
-          <button class="button button-dark" type="submit">Lưu sản phẩm</button>
-        </div>
-      </form>
-      <div id="admin-product-list" class="admin-list"></div>
-    </section>
-    <section id="admin-orders" class="hidden">
-      <div id="admin-order-filters" class="order-filter-bar"></div>
-      <div id="admin-order-list" class="orders-list"></div>
-    </section>
-    <section id="admin-users" class="hidden">
-      <div id="admin-user-list" class="admin-list"></div>
-    </section>
   </dialog>
 </body>
 </html>

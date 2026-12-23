@@ -135,9 +135,73 @@ class OrderServiceTest {
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
 
-        var result = service.cancel(20L, "buyer@example.com", false);
+        var result = service.cancel(20L, "buyer@example.com");
 
         assertEquals("CANCELLED", result.status());
         server.verify();
+    }
+
+    @Test
+    void placeVietQrOrderMarksAwaitingPaymentAndConfirmMarksPaid() {
+        final CustomerOrder[] savedHolder = new CustomerOrder[1];
+        when(repository.save(any(CustomerOrder.class))).thenAnswer(inv -> {
+            CustomerOrder order = inv.getArgument(0);
+            if (order.getId() == null) {
+                ReflectionTestUtils.setField(order, "id", 55L);
+            }
+            savedHolder[0] = order;
+            return order;
+        });
+
+        server.expect(requestTo("http://inventory/internal/inventory/1/reserve"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"productId\":1,\"stock\":9}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://catalog/products/1"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess(
+                        "{\"id\":1,\"slug\":\"phone\",\"name\":\"Phone\",\"category\":\"Điện thoại\",\"description\":\"Good\",\"price\":2500000,\"stock\":9}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://payment/payments/charge"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(
+                        "{\"id\":88,\"orderId\":55,\"amount\":2500000,\"paymentMethod\":\"VIETQR_TRANSFER\",\"status\":\"AWAITING_TRANSFER\",\"createdAt\":\"2026-01-01T00:00:00Z\",\"vietQr\":{\"bankId\":\"ICB\",\"bankName\":\"VietinBank\",\"accountNo\":\"108876543210\",\"accountName\":\"TECHSTORE DEMO\",\"amount\":2500000,\"transferContent\":\"TECHSTORE DH55\",\"qrImageUrl\":\"https://img.vietqr.io/image/ICB-108876543210-compact2.png\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        var placeReq = new PlaceOrderRequest(
+                List.of(new OrderItemRequest(1L, 1)),
+                "Nguyen Van A", "0901234567", "123 Le Loi, Q1", "", "VIETQR_TRANSFER");
+        var placed = service.place(placeReq, "buyer@gmail.com", "jwt-token");
+
+        assertEquals("AWAITING_PAYMENT", placed.status());
+        assertEquals("TECHSTORE DH55", placed.vietQr().transferContent());
+        server.verify();
+        server.reset();
+
+        when(repository.findById(55L)).thenReturn(Optional.of(savedHolder[0]));
+        server.expect(requestTo("http://payment/payments/order/55/confirm"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(
+                        "{\"id\":88,\"orderId\":55,\"amount\":2500000,\"paymentMethod\":\"VIETQR_TRANSFER\",\"status\":\"PAID\",\"createdAt\":\"2026-01-01T00:00:00Z\"}",
+                        MediaType.APPLICATION_JSON));
+
+        var confirmed = service.confirmPayment(55L, "buyer@gmail.com", "jwt-token");
+        assertEquals("PAID", confirmed.status());
+        server.verify();
+    }
+
+    @Test
+    void cancelOrderRejectsDifferentCustomer() {
+        CustomerOrder order = new CustomerOrder(
+                "owner@example.com", "Owner", "0901234567", "123 Le Loi", null,
+                "CASH_ON_DELIVERY", new BigDecimal("2500000"), BigDecimal.ZERO, new BigDecimal("2500000"),
+                List.of(new OrderLine(5L, "Headphones", new BigDecimal("2500000"), 1)));
+        ReflectionTestUtils.setField(order, "id", 21L);
+        order.markConfirmed(78L);
+
+        when(repository.findById(21L)).thenReturn(Optional.of(order));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.cancel(21L, "other@example.com"));
+        assertEquals(403, ex.getStatusCode().value());
     }
 }
