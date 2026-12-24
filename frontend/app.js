@@ -735,6 +735,7 @@ function renderOrderTrackingModal() {
     <div class="tracking-progress-card">
       ${renderDeliveryStepper(order.status, false)}
       <p class="tracking-status-note">${escapeHtml(deliverySummaryNote(order))}</p>
+      <p id="tracking-inline-error" class="tracking-inline-error hidden" role="alert"></p>
       ${stageActions.length ? `<div class="tracking-stage-actions">${stageActions.join("")}</div>` : ""}
     </div>
 
@@ -986,7 +987,16 @@ document.addEventListener("click", async (event) => {
     showOrderTrackingModal(found);
     return;
   }
-  const shipOrderBtn = event.target.closest("[data-ship-order]");
+function showTrackingError(message) {
+  const box = byId("tracking-inline-error");
+  if (box && byId("order-tracking-dialog").open) {
+    box.textContent = message;
+    box.classList.remove("hidden");
+  }
+  toast(message, true);
+}
+
+const shipOrderBtn = event.target.closest("[data-ship-order]");
   if (shipOrderBtn) {
     shipOrderBtn.disabled = true;
     try {
@@ -1000,7 +1010,7 @@ document.addEventListener("click", async (event) => {
         await openOrders();
       }
     } catch (error) {
-      toast(error.message, true);
+      showTrackingError(error.message);
       shipOrderBtn.disabled = false;
     }
     return;
@@ -1019,7 +1029,7 @@ document.addEventListener("click", async (event) => {
         await openOrders();
       }
     } catch (error) {
-      toast(error.message, true);
+      showTrackingError(error.message);
       deliverOrderBtn.disabled = false;
     }
     return;
@@ -1037,7 +1047,7 @@ document.addEventListener("click", async (event) => {
       if (byId("orders-dialog").open) tasks.push(openOrders());
       await Promise.all(tasks);
     } catch (error) {
-      toast(error.message, true);
+      showTrackingError(error.message);
     }
     return;
   }
