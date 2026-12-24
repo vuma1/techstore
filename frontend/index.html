@@ -390,9 +390,15 @@
       </div>
     </div>
     <div class="qr-actions">
-      <button type="button" class="button button-light" data-close="qr-dialog">Thanh toán sau</button>
+      <button type="button" id="qr-pay-later-btn" class="button button-light">Thanh toán sau</button>
       <button type="button" id="qr-confirm-btn" class="button button-dark">Tôi đã chuyển khoản ✓</button>
     </div>
+  </dialog>
+
+  <!-- Order & Delivery Tracking Modal -->
+  <dialog id="order-tracking-dialog" class="modal-dialog wide-dialog tracking-dialog">
+    <button class="close-button modal-close" data-close="order-tracking-dialog" aria-label="Đóng">×</button>
+    <div id="order-tracking-body"></div>
   </dialog>
 
   <!-- Customer Orders Modal -->

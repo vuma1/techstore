@@ -80,6 +80,17 @@ class PaymentServiceTest {
     }
 
     @Test
+    void confirmMarksPendingCashOnDeliveryAsPaidUponDelivery() {
+        Payment payment = new Payment(45L, "buyer@example.com", new BigDecimal("1250.00"), "CASH_ON_DELIVERY");
+        when(repository.findByOrderId(45L)).thenReturn(Optional.of(payment));
+        when(repository.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        var confirmed = service.confirmTransfer(45L, "buyer@example.com");
+
+        assertEquals("PAID", confirmed.status());
+    }
+
+    @Test
     void doesNotAllowAnotherCustomerToReuseOrderPayment() {
         Payment existing = new Payment(
                 42L, "owner@example.com", new BigDecimal("1250.00"), "VIETQR_TRANSFER");

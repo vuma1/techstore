@@ -73,10 +73,13 @@ public class PaymentService {
         if ("PAID".equals(payment.getStatus())) {
             return toResponse(payment);
         }
-        if (!"VIETQR_TRANSFER".equals(payment.getPaymentMethod())
-                || !"AWAITING_TRANSFER".equals(payment.getStatus())) {
+        boolean awaitingVietQr = "VIETQR_TRANSFER".equals(payment.getPaymentMethod())
+                && "AWAITING_TRANSFER".equals(payment.getStatus());
+        boolean pendingCod = "CASH_ON_DELIVERY".equals(payment.getPaymentMethod())
+                && "PENDING".equals(payment.getStatus());
+        if (!awaitingVietQr && !pendingCod) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Only pending VietQR transfers can be confirmed.");
+                    "Only pending VietQR or COD payments can be confirmed.");
         }
         payment.markPaid();
         return toResponse(payments.save(payment));

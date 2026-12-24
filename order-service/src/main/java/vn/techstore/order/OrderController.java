@@ -53,6 +53,16 @@ public class OrderController {
         return orders.confirmPayment(id, jwt.getSubject(), jwt.getTokenValue());
     }
 
+    @PostMapping("/{id}/ship")
+    public OrderResponse ship(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        return orders.startShipping(id, jwt.getSubject());
+    }
+
+    @PostMapping("/{id}/confirm-delivery")
+    public OrderResponse confirmDelivery(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
+        return orders.confirmDelivery(id, jwt.getSubject(), jwt.getTokenValue());
+    }
+
     @PostMapping("/{id}/cancel")
     public OrderResponse cancel(@PathVariable long id, @AuthenticationPrincipal Jwt jwt) {
         return orders.cancel(id, jwt.getSubject(), jwt.getTokenValue());

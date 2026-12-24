@@ -33,6 +33,7 @@ public class OrderService {
     public static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("2000000");
     public static final BigDecimal STANDARD_SHIPPING_FEE = new BigDecimal("30000");
     private static final Set<String> CANCELLABLE_STATUSES = Set.of("CONFIRMED", "AWAITING_PAYMENT", "PAID");
+    private static final Set<String> SHIPPABLE_STATUSES = Set.of("CONFIRMED", "PAID");
 
     private final OrderRepository orders;
     private final RestClient restClient;
@@ -202,6 +203,45 @@ public class OrderService {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "The payment service is unavailable.", exception);
         }
+    }
+
+    public OrderResponse startShipping(long id, String customerEmail) {
+        CustomerOrder order = findOwnedOrder(id, customerEmail);
+        if ("SHIPPING".equals(order.getStatus())) {
+            return OrderResponse.from(order);
+        }
+        if (!SHIPPABLE_STATUSES.contains(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Chỉ có thể bàn giao vận chuyển cho đơn hàng đã xác nhận hoặc đã thanh toán.");
+        }
+        order.markShipping();
+        return OrderResponse.from(orders.save(order));
+    }
+
+    public OrderResponse confirmDelivery(long id, String customerEmail, String accessToken) {
+        CustomerOrder order = findOwnedOrder(id, customerEmail);
+        if ("DELIVERED".equals(order.getStatus())) {
+            return OrderResponse.from(order);
+        }
+        if (!"SHIPPING".equals(order.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Chỉ có thể xác nhận đã nhận hàng khi đơn đang trong quá trình giao.");
+        }
+        if ("CASH_ON_DELIVERY".equals(order.getPaymentMethod())
+                && order.getPaymentId() != null && accessToken != null && !accessToken.isBlank()) {
+            try {
+                restClient.post()
+                        .uri(paymentUrl + "/payments/order/{orderId}/confirm", order.getId())
+                        .headers(headers -> headers.setBearerAuth(accessToken))
+                        .retrieve()
+                        .toBodilessEntity();
+            } catch (RestClientException exception) {
+                log.warn("Could not update COD payment status on delivery for order {}: {}",
+                        order.getId(), exception.getMessage());
+            }
+        }
+        order.markDelivered();
+        return OrderResponse.from(orders.save(order));
     }
 
     public OrderResponse cancel(long id, String customerEmail) {

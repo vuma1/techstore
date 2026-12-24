@@ -52,7 +52,9 @@ const state = {
   detailProduct: null,
   detailQty: 1,
   activeQrOrderId: null,
-  activeQrAmountRaw: 0
+  activeQrAmountRaw: 0,
+  activeQrOrder: null,
+  trackingOrder: null
 };
 
 const byId = (id) => document.getElementById(id);
@@ -506,10 +508,11 @@ function openCheckout() {
   byId("checkout-dialog").showModal();
 }
 
-function showQrModal(orderId, vietQr) {
+function showQrModal(orderId, vietQr, orderObj = null) {
   if (!vietQr) return;
   state.activeQrOrderId = orderId;
   state.activeQrAmountRaw = vietQr.amount || 0;
+  if (orderObj) state.activeQrOrder = orderObj;
   byId("qr-order-title").textContent = `Thanh toán đơn #${orderId}`;
   const qrImgUrl = safeImage(vietQr.qrImageUrl);
   byId("qr-image").src = qrImgUrl || "";
@@ -524,8 +527,13 @@ function showQrModal(orderId, vietQr) {
 
 async function openOrderQr(orderId) {
   try {
+    const existing = state.customerOrders.find((o) => o.id === Number(orderId))
+      || (state.trackingOrder?.id === Number(orderId) ? state.trackingOrder : null);
     const vietQr = await request(`/api/orders/${orderId}/qr`);
-    showQrModal(orderId, vietQr);
+    if (byId("order-tracking-dialog").open) {
+      byId("order-tracking-dialog").close();
+    }
+    showQrModal(orderId, vietQr, existing);
   } catch (error) {
     toast(error.message, true);
   }
@@ -540,9 +548,12 @@ async function confirmQrPayment() {
       method: "POST"
     });
     byId("qr-dialog").close();
+    state.activeQrOrder = null;
     toast(`Đã xác nhận thanh toán cho đơn hàng #${updated.id}!`);
     if (byId("orders-dialog").open) {
       await openOrders();
+    } else {
+      showOrderTrackingModal(updated);
     }
   } catch (error) {
     toast(error.message, true);
@@ -587,12 +598,11 @@ async function checkout(event) {
     byId("recipient-name").value = state.user.fullName;
     await loadCatalog();
     if (paymentMethod === "VIETQR_TRANSFER" && order.vietQr) {
-      showQrModal(order.id, order.vietQr);
+      showQrModal(order.id, order.vietQr, order);
       toast(`Đã tạo đơn #${order.id}. Vui lòng quét mã VietQR để hoàn tất chuyển khoản.`);
     } else {
-      toast(paymentMethod === "CASH_ON_DELIVERY"
-        ? `Đã đặt đơn #${order.id} thành công (COD).`
-        : `Đã đặt đơn #${order.id} thành công.`);
+      showOrderTrackingModal(order);
+      toast(`Đã đặt đơn #${order.id} thành công!`);
     }
   } catch (error) {
     toast(error.message, true);
@@ -610,9 +620,9 @@ function paymentMethodLabel(method) {
 
 function orderStatusLabel(status) {
   const map = {
-    CONFIRMED: "Đã xác nhận · COD",
+    CONFIRMED: "Đang chuẩn bị hàng · COD",
     AWAITING_PAYMENT: "Chờ chuyển khoản QR",
-    PAID: "Đã thanh toán",
+    PAID: "Đang chuẩn bị hàng · Đã TT",
     SHIPPING: "Đang giao hàng",
     DELIVERED: "Giao thành công",
     CANCELLED: "Đã hủy",
@@ -622,16 +632,164 @@ function orderStatusLabel(status) {
   return map[status] || status;
 }
 
+const DELIVERY_STEPS = [
+  { key: "PLACED", label: "Đã đặt đơn" },
+  { key: "PREPARING", label: "Chuẩn bị hàng" },
+  { key: "SHIPPING", label: "Đang giao hàng" },
+  { key: "DELIVERED", label: "Giao thành công" }
+];
+
+function deliveryStageIndex(status) {
+  if (status === "AWAITING_PAYMENT" || status === "PENDING") return 0;
+  if (status === "CONFIRMED" || status === "PAID") return 1;
+  if (status === "SHIPPING") return 2;
+  if (status === "DELIVERED") return 3;
+  return -1;
+}
+
+function deliverySummaryNote(order) {
+  switch (order.status) {
+    case "AWAITING_PAYMENT":
+      return "Đơn hàng đã được giữ tồn kho. Vui lòng hoàn tất chuyển khoản QR để kho tiến hành đóng gói và giao hàng.";
+    case "CONFIRMED":
+      return "Đơn hàng COD đã được xác nhận và đang đóng gói tại kho. Dự kiến giao tới bạn trong 1 – 3 ngày làm việc.";
+    case "PAID":
+      return "Đã nhận thanh toán! Kho hàng đang đóng gói sản phẩm để bàn giao cho đơn vị vận chuyển.";
+    case "SHIPPING":
+      return "Kiện hàng đã xuất kho và đang trên đường giao đến địa chỉ của bạn. Vui lòng chú ý điện thoại nhận hàng.";
+    case "DELIVERED":
+      return "Đơn hàng đã được giao thành công tới người nhận. Cảm ơn bạn đã tin tưởng mua sắm tại TechStore!";
+    case "CANCELLED":
+      return "Đơn hàng này đã được hủy và số lượng sản phẩm đã hoàn lại kho.";
+    default:
+      return "Hệ thống đang cập nhật trạng thái giao hàng cho đơn của bạn.";
+  }
+}
+
+function renderDeliveryStepper(status, compact = false) {
+  if (status === "CANCELLED" || status === "PAYMENT_FAILED") {
+    return `<div class="delivery-cancelled-banner ${compact ? "compact" : ""}">
+      <span>✕</span> ${status === "CANCELLED" ? "Đơn hàng đã hủy · Ngừng giao hàng" : "Thanh toán không thành công"}
+    </div>`;
+  }
+  const activeIdx = deliveryStageIndex(status);
+  return `<div class="delivery-stepper ${compact ? "compact" : ""}" aria-label="Tiến trình giao hàng">
+    ${DELIVERY_STEPS.map((step, idx) => {
+      const done = idx < activeIdx || status === "DELIVERED";
+      const current = idx === activeIdx && status !== "DELIVERED";
+      const cls = done ? "is-done" : current ? "is-current" : "is-upcoming";
+      return `<div class="delivery-step ${cls}">
+        <div class="delivery-step-bar">
+          <span class="delivery-step-dot">${done ? "✓" : idx + 1}</span>
+        </div>
+        <span class="delivery-step-label">${step.label}</span>
+      </div>`;
+    }).join("")}
+  </div>`;
+}
+
+function buildOrderStageActions(order) {
+  const awaitingQr = order.status === "AWAITING_PAYMENT" && order.paymentMethod === "VIETQR_TRANSFER";
+  const canShip = order.status === "CONFIRMED" || order.status === "PAID";
+  const canDeliver = order.status === "SHIPPING";
+  const canCancel = order.status === "CONFIRMED" || order.status === "AWAITING_PAYMENT" || order.status === "PAID";
+  const btns = [];
+  if (awaitingQr) {
+    btns.push(`<button type="button" class="order-action-btn primary" data-open-qr="${order.id}">Quét mã QR thanh toán</button>`);
+  }
+  if (canShip) {
+    btns.push(`<button type="button" class="order-action-btn primary" data-ship-order="${order.id}">Bắt đầu giao hàng →</button>`);
+  }
+  if (canDeliver) {
+    btns.push(`<button type="button" class="order-action-btn success" data-deliver-order="${order.id}">Đã nhận được hàng ✓</button>`);
+  }
+  if (canCancel) {
+    btns.push(`<button type="button" class="order-action-btn danger" data-cancel-order="${order.id}">Hủy đơn hàng</button>`);
+  }
+  return btns;
+}
+
+function renderOrderTrackingModal() {
+  const order = state.trackingOrder;
+  if (!order) return;
+  const date = new Intl.DateTimeFormat("vi-VN", { dateStyle: "medium", timeStyle: "short" })
+    .format(new Date(order.createdAt));
+  const subtotalText = money(order.subtotal ?? order.total);
+  const shipFee = Number(order.shippingFee ?? 0);
+  const shipText = shipFee === 0 ? "Miễn phí" : money(shipFee);
+  const stageActions = buildOrderStageActions(order);
+
+  byId("order-tracking-body").innerHTML = `
+    <div class="tracking-head">
+      <div class="tracking-icon-badge ${order.status === "CANCELLED" ? "is-cancelled" : ""}">
+        ${order.status === "CANCELLED" ? "✕" : "✓"}
+      </div>
+      <div class="tracking-head-copy">
+        <div class="eyebrow">TRẠNG THÁI GIAO HÀNG · ĐƠN #${order.id}</div>
+        <h2>${order.status === "DELIVERED" ? "Giao hàng thành công!" : order.status === "SHIPPING" ? "Đơn hàng đang giao tới bạn" : order.status === "CANCELLED" ? "Đơn hàng đã hủy" : "Đặt hàng thành công!"}</h2>
+        <span class="tracking-time">Đặt lúc ${escapeHtml(date)}</span>
+      </div>
+      <span class="order-status status-${escapeHtml(order.status)}">${escapeHtml(orderStatusLabel(order.status))}</span>
+    </div>
+
+    <div class="tracking-progress-card">
+      ${renderDeliveryStepper(order.status, false)}
+      <p class="tracking-status-note">${escapeHtml(deliverySummaryNote(order))}</p>
+      ${stageActions.length ? `<div class="tracking-stage-actions">${stageActions.join("")}</div>` : ""}
+    </div>
+
+    <div class="tracking-info-grid">
+      <div class="tracking-box">
+        <h3>Thông tin nhận hàng</h3>
+        <p><strong>${escapeHtml(order.recipientName || state.user?.fullName || "")}</strong> · ${escapeHtml(order.phone || "")}</p>
+        <p>${escapeHtml(order.shippingAddress || "")}</p>
+        ${order.deliveryNote ? `<p class="tracking-muted">Ghi chú: ${escapeHtml(order.deliveryNote)}</p>` : ""}
+        <p class="tracking-muted">Thanh toán: <strong>${escapeHtml(paymentMethodLabel(order.paymentMethod))}</strong></p>
+      </div>
+      <div class="tracking-box">
+        <h3>Chi tiết kiện hàng (${order.items.reduce((s, i) => s + i.quantity, 0)} món)</h3>
+        <div class="tracking-items-list">
+          ${order.items.map((item) => `
+            <div class="tracking-item-row">
+              <span>${escapeHtml(item.productName)} × ${item.quantity}</span>
+              <strong>${money(Number(item.unitPrice) * item.quantity)}</strong>
+            </div>
+          `).join("")}
+        </div>
+        <div class="tracking-totals">
+          <div><span>Tạm tính</span><strong>${subtotalText}</strong></div>
+          <div><span>Phí giao hàng</span><strong>${shipText}</strong></div>
+          <div class="tracking-grand"><span>Tổng thanh toán</span><strong>${money(order.total)}</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tracking-footer-actions">
+      <button type="button" id="tracking-view-all-btn" class="button button-light">Đơn hàng của tôi</button>
+      <button type="button" class="button button-dark" data-close="order-tracking-dialog">Tiếp tục mua sắm</button>
+    </div>
+  `;
+}
+
+function showOrderTrackingModal(order) {
+  state.trackingOrder = order;
+  renderOrderTrackingModal();
+  const dialog = byId("order-tracking-dialog");
+  if (!dialog.open) dialog.showModal();
+}
+
 const ORDER_FILTERS = [
   { key: "ALL", label: "Tất cả" },
-  { key: "AWAITING_PAYMENT", label: "Chờ chuyển khoản" },
-  { key: "ACTIVE", label: "Đã xác nhận / Thanh toán" },
+  { key: "AWAITING_PAYMENT", label: "Chờ thanh toán" },
+  { key: "PREPARING", label: "Chuẩn bị hàng" },
+  { key: "SHIPPING", label: "Đang giao hàng" },
+  { key: "DELIVERED", label: "Giao thành công" },
   { key: "CANCELLED", label: "Đã hủy" }
 ];
 
 function filterOrders(orders, filterKey) {
   if (filterKey === "ALL") return orders;
-  if (filterKey === "ACTIVE") return orders.filter((o) => o.status === "CONFIRMED" || o.status === "PAID");
+  if (filterKey === "PREPARING") return orders.filter((o) => o.status === "CONFIRMED" || o.status === "PAID");
   return orders.filter((o) => o.status === filterKey);
 }
 
@@ -651,16 +809,11 @@ function orderCard(order) {
     ? `<br>Người nhận: <strong>${escapeHtml(order.recipientName)}</strong> · ${escapeHtml(order.phone)}<br>Địa chỉ: ${escapeHtml(order.shippingAddress)}`
     : "";
   const note = order.deliveryNote ? `<br>Ghi chú: ${escapeHtml(order.deliveryNote)}` : "";
-  const awaitingQr = order.status === "AWAITING_PAYMENT" && order.paymentMethod === "VIETQR_TRANSFER";
-  const canCancel = order.status === "CONFIRMED" || order.status === "AWAITING_PAYMENT" || order.status === "PAID";
-  const btns = [];
-  if (awaitingQr) {
-    btns.push(`<button type="button" class="order-action-btn primary" data-open-qr="${order.id}">Quét mã QR thanh toán</button>`);
-  }
-  if (canCancel) {
-    btns.push(`<button type="button" class="order-action-btn danger" data-cancel-order="${order.id}">Hủy đơn hàng</button>`);
-  }
-  const actions = btns.length ? `<div class="order-actions">${btns.join("")}</div>` : "";
+  const btns = [
+    `<button type="button" class="order-action-btn" data-track-order="${order.id}">Trạng thái giao hàng</button>`,
+    ...buildOrderStageActions(order)
+  ];
+  const actions = `<div class="order-actions">${btns.join("")}</div>`;
 
   const subtotalText = money(order.subtotal ?? order.total);
   const shipFee = Number(order.shippingFee ?? 0);
@@ -671,6 +824,7 @@ function orderCard(order) {
       <strong>Đơn hàng #${order.id} · ${money(order.total)}</strong>
       <span class="order-status status-${escapeHtml(order.status)}">${escapeHtml(orderStatusLabel(order.status))}</span>
     </div>
+    ${renderDeliveryStepper(order.status, true)}
     <p class="order-meta">
       ${lines}<br>
       ${date}<br>
@@ -810,12 +964,78 @@ document.addEventListener("click", async (event) => {
     await confirmQrPayment();
     return;
   }
+  if (event.target.id === "qr-pay-later-btn") {
+    byId("qr-dialog").close();
+    if (state.activeQrOrder && !byId("orders-dialog").open) {
+      showOrderTrackingModal(state.activeQrOrder);
+    }
+    state.activeQrOrder = null;
+    return;
+  }
+  if (event.target.id === "tracking-view-all-btn") {
+    byId("order-tracking-dialog").close();
+    await openOrders();
+    return;
+  }
+  const trackOrderBtn = event.target.closest("[data-track-order]");
+  if (trackOrderBtn) {
+    const orderId = Number(trackOrderBtn.dataset.trackOrder);
+    const found = state.customerOrders.find((o) => o.id === orderId)
+      || await request(`/api/orders/${orderId}`);
+    if (byId("orders-dialog").open) byId("orders-dialog").close();
+    showOrderTrackingModal(found);
+    return;
+  }
+  const shipOrderBtn = event.target.closest("[data-ship-order]");
+  if (shipOrderBtn) {
+    shipOrderBtn.disabled = true;
+    try {
+      const updated = await request(`/api/orders/${shipOrderBtn.dataset.shipOrder}/ship`, { method: "POST" });
+      toast(`Đơn hàng #${updated.id} đã chuyển sang trạng thái Đang giao hàng!`);
+      if (state.trackingOrder?.id === updated.id && byId("order-tracking-dialog").open) {
+        state.trackingOrder = updated;
+        renderOrderTrackingModal();
+      }
+      if (byId("orders-dialog").open) {
+        await openOrders();
+      }
+    } catch (error) {
+      toast(error.message, true);
+      shipOrderBtn.disabled = false;
+    }
+    return;
+  }
+  const deliverOrderBtn = event.target.closest("[data-deliver-order]");
+  if (deliverOrderBtn) {
+    deliverOrderBtn.disabled = true;
+    try {
+      const updated = await request(`/api/orders/${deliverOrderBtn.dataset.deliverOrder}/confirm-delivery`, { method: "POST" });
+      toast(`Đã xác nhận nhận hàng thành công cho đơn #${updated.id}!`);
+      if (state.trackingOrder?.id === updated.id && byId("order-tracking-dialog").open) {
+        state.trackingOrder = updated;
+        renderOrderTrackingModal();
+      }
+      if (byId("orders-dialog").open) {
+        await openOrders();
+      }
+    } catch (error) {
+      toast(error.message, true);
+      deliverOrderBtn.disabled = false;
+    }
+    return;
+  }
   const cancelOrderBtn = event.target.closest("[data-cancel-order]");
   if (cancelOrderBtn && window.confirm(`Bạn có chắc muốn hủy đơn hàng #${cancelOrderBtn.dataset.cancelOrder}?`)) {
     try {
-      await request(`/api/orders/${cancelOrderBtn.dataset.cancelOrder}/cancel`, { method: "POST" });
+      const updated = await request(`/api/orders/${cancelOrderBtn.dataset.cancelOrder}/cancel`, { method: "POST" });
       toast(`Đã hủy đơn hàng #${cancelOrderBtn.dataset.cancelOrder} và hoàn tồn kho.`);
-      await Promise.all([openOrders(), loadCatalog()]);
+      if (state.trackingOrder?.id === updated.id && byId("order-tracking-dialog").open) {
+        state.trackingOrder = updated;
+        renderOrderTrackingModal();
+      }
+      const tasks = [loadCatalog()];
+      if (byId("orders-dialog").open) tasks.push(openOrders());
+      await Promise.all(tasks);
     } catch (error) {
       toast(error.message, true);
     }

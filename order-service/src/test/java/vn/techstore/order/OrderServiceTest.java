@@ -204,4 +204,30 @@ class OrderServiceTest {
                 () -> service.cancel(21L, "other@example.com"));
         assertEquals(403, ex.getStatusCode().value());
     }
+
+    @Test
+    void startShippingAndConfirmDeliveryTransitionsCodOrderAndConfirmsPayment() {
+        CustomerOrder order = new CustomerOrder(
+                "buyer@example.com", "Nguyen Van A", "0901234567", "123 Le Loi", "Goi truoc khi giao",
+                "CASH_ON_DELIVERY", new BigDecimal("2500000"), BigDecimal.ZERO, new BigDecimal("2500000"),
+                List.of(new OrderLine(5L, "Headphones", new BigDecimal("2500000"), 1)));
+        ReflectionTestUtils.setField(order, "id", 30L);
+        order.markConfirmed(90L);
+
+        when(repository.findById(30L)).thenReturn(Optional.of(order));
+        when(repository.save(any(CustomerOrder.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var shipping = service.startShipping(30L, "buyer@example.com");
+        assertEquals("SHIPPING", shipping.status());
+
+        server.expect(requestTo("http://payment/payments/order/30/confirm"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess(
+                        "{\"id\":90,\"orderId\":30,\"amount\":2500000,\"paymentMethod\":\"CASH_ON_DELIVERY\",\"status\":\"PAID\",\"createdAt\":\"2026-01-01T00:00:00Z\"}",
+                        MediaType.APPLICATION_JSON));
+
+        var delivered = service.confirmDelivery(30L, "buyer@example.com", "jwt-token");
+        assertEquals("DELIVERED", delivered.status());
+        server.verify();
+    }
 }
